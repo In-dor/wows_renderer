@@ -22,6 +22,7 @@ _✨ 战舰世界小地图回放渲染插件 ✨_
 - **自动识别**: 监听群聊消息，自动捕获 `.wowsreplay` 后缀文件。
 - **📊 2.4K 战报全景长图**: 收到回放后秒级（~5秒）生成并发送官方结算风格 2.4K 超高清战报长图（包含基础经验与裸经验双列对照、潜在伤害、防空击落、击沉、主炮明细、车队分队标识与完整局内通讯记录）。
 - **🎬 小地图对局回放视频**: 渲染全局小地图动态轨迹视频，支持硬件加速编码（QSV / VAAPI / NVENC 等）与多倍速平滑补帧。
+- **🎮 版本兼容与性能优化**: 持续跟进适配最新游戏版本（支持至最新 **15.9.0** 版本回放），集成 LIFO 帧缓冲池及画布复用算法，提升渲染效率。
 - **双模式部署**:
   - 🐳 **Docker 模式 (推荐)**: 渲染服务独立运行，环境隔离，提供 `/render` 与 `/report` API，不阻塞 Bot 进程，更新方便。
   - 💻 **本地模式**: 直接调用本地 Python 环境，适合简单部署或调试。
@@ -140,6 +141,20 @@ RENDER_ENCODER="auto"
 本仓库 Docker 配置默认映射 Intel 核显的 `/dev/dri/renderD128`，并通过 `RENDER_GROUP_ID` 授予非 root 服务用户访问权限。部署前运行 `getent group render | cut -d: -f3` 获取宿主机 render 组 GID；如果不是 `105`，在 `docker/.env` 中设置对应值。设备路径不同时还需设置 `VAAPI_DEVICE`。镜像固定使用 Debian 12，以保留 Coffee Lake 核显所需的 Intel Media SDK 兼容运行时。
 
 Intel UHD P630 硬件支持 H.264/H.265 编码，但不支持 AV1 硬件编码。本镜像安装完整的 Intel 媒体驱动，H.264/H.265 VAAPI 均已在当前 E-2176M NAS 实测可用。建议保留 `RENDER_ENCODER=auto`：QSV 初始化失败后会继续测试 VAAPI，均不可用时才回退 CPU。也可以显式设置 `RENDER_ENCODER=vaapi`，但后端不可用时渲染会直接失败。
+
+**3. HTTP API 端点说明**
+
+Docker 镜像封装了以下 FastAPI 端点：
+
+- `GET /`：健康检查接口，返回 `{"status": "ok", "service": "wows-minimap-renderer"}`。
+- `POST /report`：战报长图生成接口。
+  - 参数：`replay`（Form-Data，上传 `.wowsreplay` 二进制回放文件）。
+  - 返回：2.4K 战报全景 PNG 图片文件（Content-Type: `image/png`）。
+  - 特性：独立轻量调用，约 5 秒内极速生成，不耗费视频渲染时间。
+- `POST /render`：小地图视频渲染接口。
+  - 参数：`replay` 以及可选的渲染参数（`fps`, `speed`, `resolution`, `quality`, `interpolation`, `codec`, `encoder`, `no_report`）。
+  - 返回：小地图对局回放 MP4 视频文件（Content-Type: `video/mp4`）。
+  - 特性：`no_report` 默认为 `true`，避免视频渲染完成后重复生成战报。
 
 ---
 
