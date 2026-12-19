@@ -2,7 +2,7 @@ FROM python:3.10-slim-bookworm
 
 WORKDIR /app
 
-# 安装系统依赖 (OpenCV, Matplotlib 等需要)
+# 安装系统依赖（Git、FFmpeg 及 Intel VAAPI 硬件编码驱动）
 # 添加重试和 --fix-missing 以应对代理/网络不稳定导致的 502 错误
 RUN sed -i 's/^Components: main$/Components: main non-free/' \
         /etc/apt/sources.list.d/debian.sources \

@@ -175,6 +175,7 @@ async def _do_render_replay(
 
     # 预期的渲染输出路径 (minimap_renderer的默认输出方式)
     original_video_path = replay_path.with_suffix(".mp4")
+    builds_path = replay_path.with_name(f"{replay_path.stem}-builds.json")
     log_path = output_path.with_suffix(".render.log")
     process = None
     output_task = None
@@ -236,6 +237,8 @@ async def _do_render_replay(
     finally:
         if log_path.exists():
             await asyncio.to_thread(log_path.unlink)
+        if builds_path.exists():
+            await asyncio.to_thread(builds_path.unlink, missing_ok=True)
 
 
 def _read_log_tail(log_path: Path, limit: int = 64 * 1024) -> str:

@@ -212,3 +212,47 @@ async def test_local_battle_report_passes_command(monkeypatch, tmp_path: Path):
         str(output.resolve()),
     ]
 
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("returncode", [0, 1])
+async def test_local_render_cleans_builds_json(
+    monkeypatch, tmp_path: Path, returncode: int
+):
+    replay = tmp_path / "battle.wowsreplay"
+    output = tmp_path / "result.mp4"
+    builds_path = replay.with_name(f"{replay.stem}-builds.json")
+    replay.write_bytes(b"replay")
+
+    class Process:
+        pid = 42
+
+        def __init__(self):
+            self.returncode = None
+            self.stdout = renderer.asyncio.StreamReader()
+            self.stdout.feed_eof()
+
+        async def wait(self):
+            builds_path.write_text("{}", encoding="utf-8")
+            if returncode == 0:
+                replay.with_suffix(".mp4").write_bytes(b"video")
+            self.returncode = returncode
+
+    async def create_process(*_command, **_kwargs):
+        return Process()
+
+    monkeypatch.setattr(renderer.plugin_config, "renderer_api_endpoint", None)
+    monkeypatch.setattr(renderer, "PYTHON_EXECUTABLE", Path("/usr/bin/python3"))
+    monkeypatch.setattr(renderer, "RENDERER_PROJECT_PATH", tmp_path)
+    monkeypatch.setattr(renderer.asyncio, "create_subprocess_exec", create_process)
+
+    success, _, _ = await renderer._do_render_replay(replay, output)
+
+    assert success is (returncode == 0)
+    assert not builds_path.exists()
+    assert not output.with_suffix(".render.log").exists()
+    if returncode == 0:
+        assert output.read_bytes() == b"video"
+    else:
+        assert not output.exists()
+
+

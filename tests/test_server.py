@@ -286,3 +286,15 @@ def test_report_endpoint_rejects_non_replay():
     assert response.status_code == 400
     assert "Invalid file extension" in response.json()["detail"]
 
+
+def test_build_render_options_toggles_no_report_flag():
+    opts_skip = server.build_render_options(
+        60, 15, "1920x1200", 8, "native", "h264", "auto", no_report=True
+    )
+    opts_with_report = server.build_render_options(
+        60, 15, "1920x1200", 8, "native", "h264", "auto", no_report=False
+    )
+    assert "--no-report" in opts_skip
+    assert "--no-report" not in opts_with_report
+
+
