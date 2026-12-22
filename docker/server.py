@@ -95,6 +95,8 @@ if MAX_CONCURRENT_RENDERS < 0:
 RENDER_TIMEOUT = positive_int_env("RENDER_TIMEOUT", 600)
 MAX_UPLOAD_BYTES = positive_int_env("MAX_REPLAY_SIZE_MB", 100) * 1024 * 1024
 API_TOKEN = os.getenv("RENDERER_API_TOKEN")
+MIN_ASPECT_RATIO = 1.55
+MAX_ASPECT_RATIO = 2.40
 render_semaphore = (
     asyncio.Semaphore(MAX_CONCURRENT_RENDERS) if MAX_CONCURRENT_RENDERS > 0 else None
 )
@@ -273,10 +275,14 @@ def build_render_options(
             status_code=422,
             detail="resolution dimensions must be positive even numbers",
         )
-    if width * 5 != height * 8:
+    aspect = width / height
+    if not (MIN_ASPECT_RATIO <= aspect <= MAX_ASPECT_RATIO):
         raise HTTPException(
             status_code=422,
-            detail="resolution must preserve the 8:5 aspect ratio",
+            detail=(
+                f"resolution aspect ratio must be between "
+                f"{MIN_ASPECT_RATIO:.2f} and {MAX_ASPECT_RATIO:.2f}"
+            ),
         )
     if interpolation == "native" and fps < speed:
         raise HTTPException(
@@ -299,6 +305,7 @@ def build_render_options(
         codec,
         "--encoder",
         encoder,
+        "--no-builds",
     ]
     if no_report:
         options.append("--no-report")
@@ -316,7 +323,7 @@ async def render_replay(
     replay: UploadFile = File(...),
     fps: int = Form(60),
     speed: float = Form(15),
-    resolution: str = Form("1920x1200"),
+    resolution: str = Form("1920x1080"),
     quality: int = Form(8),
     interpolation: str = Form("native"),
     codec: str = Form("h264"),

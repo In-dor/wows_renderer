@@ -6,6 +6,10 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 
+MIN_ASPECT_RATIO = 1.55
+MAX_ASPECT_RATIO = 2.40
+
+
 class Config(BaseModel):
     """战舰世界回放渲染插件的配置类"""
 
@@ -28,7 +32,10 @@ class Config(BaseModel):
     render_timeout: int = Field(default=600, gt=0)  # 渲染超时时间(秒)
     render_fps: int = Field(default=60, gt=0)
     render_speed: float = Field(default=15, gt=0)
-    render_resolution: str = "1920x1200"
+    render_resolution: str = Field(
+        default="1920x1080",
+        description="输出分辨率 (WIDTHxHEIGHT)，宽高须为正偶数且宽高比在 1.55–2.40 之间",
+    )
     render_quality: int = Field(default=8, ge=1, le=10)
     render_interpolation: Literal["native", "blend", "motion", "duplicate"] = (
         "native"
@@ -60,8 +67,11 @@ class Config(BaseModel):
             raise ValueError("渲染分辨率必须使用 WIDTHxHEIGHT 格式") from exc
         if width <= 0 or height <= 0 or width % 2 or height % 2:
             raise ValueError("渲染分辨率的宽高必须是正偶数")
-        if width * 5 != height * 8:
-            raise ValueError("渲染分辨率必须保持 8:5 宽高比")
+        aspect = width / height
+        if not (MIN_ASPECT_RATIO <= aspect <= MAX_ASPECT_RATIO):
+            raise ValueError(
+                f"渲染分辨率宽高比必须在 {MIN_ASPECT_RATIO:.2f} 至 {MAX_ASPECT_RATIO:.2f} 之间"
+            )
         return f"{width}x{height}"
 
     @model_validator(mode="after")

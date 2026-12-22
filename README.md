@@ -9,7 +9,7 @@ _✨ 战舰世界小地图回放渲染插件 ✨_
     <img src="https://img.shields.io/badge/nonebot-v2-red.svg" alt="nonebot">
   </a>
   <a href="https://python.org">
-    <img src="https://img.shields.io/badge/python-3.9+-blue.svg" alt="python">
+    <img src="https://img.shields.io/badge/python-3.10+-blue.svg" alt="python">
   </a>
 </p>
 
@@ -20,9 +20,10 @@ _✨ 战舰世界小地图回放渲染插件 ✨_
 ## 📖 功能特点
 
 - **自动识别**: 监听群聊消息，自动捕获 `.wowsreplay` 后缀文件。
-- **📊 2.4K 战报全景长图**: 收到回放后秒级（~5秒）生成并发送官方结算风格 2.4K 超高清战报长图（包含基础经验与裸经验双列对照、协助点亮与潜在伤害、防空击落、击沉、伤害占比条、主炮明细、车队分队标识，并内嵌 **760×760 战术航迹小地图**、**团队血量优劣势包络曲线**与含无线电快捷指令的**双行局内通讯记录**，支持行动模式等多波次自适应排版）。
-- **🎬 小地图对局回放视频**: 渲染全局小地图动态轨迹与战术 HUD 视频（含顶栏存活舰种阵列、右侧三段半透明战术信息卡片、描边防重叠水平舰名与可回复血量槽、虚线环烟幕及高辨识度 AP/SAP 弹道与声导鱼雷光环），支持硬件加速编码（QSV / VAAPI / NVENC 等）与多倍速平滑补帧。
-- **🎮 版本兼容与性能优化**: 持续跟进适配最新游戏版本（支持至最新 **15.11.0** 版本回放），采用单次遍历解析架构、确定性 Unicode 多语言字体路由、LRU 图层缓存及 LIFO 帧缓冲池复用，大幅提升解析与渲染效率。
+- **📊 2.4K 战报全景长图**: 收到回放后秒级（~5秒）生成并发送官方结算风格 2.4K 超高清战报长图，适配 `minimap-renderer v1.0.0` 升级特性：包含双列基础/裸经验、协助点亮与潜在伤害、防空击落、击沉、伤害占比条、主炮明细（含主炮击穿统计 ID 修复）、Hero 核心指标卡、车队分队标识、**760×760 战术航迹小地图**、**双层血量/比分/DPM 时间轴**（含关键事件与传奇舰长天赋标记）、含无线电快捷指令的**双行局内通讯记录**，以及行动模式五星结算与目标清单（多波次自适应排版）。
+- **🎬 小地图对局回放视频**: 采用上游 **原生 16:9（默认 `1920x1080`）** 宽屏 `LayoutMetrics` 布局并兼容 **`1.55–2.40`** 宽高比（`1920x1200` / `1360x850` 等 8:5 分辨率继续可用）；渲染全局小地图动态轨迹与战术 HUD（顶栏存活舰种阵列、三段半透明战术卡片、5×8 勋带网格、描边防重叠水平舰名与可回复血量槽、淡出航迹、实时隐蔽/射程/RPF 圈、潜艇深度条/声呐 ping/漏油及风暴/飞艇/军备竞赛增益/导弹/雷区等机制层、虚线环烟幕、AP/SAP 弹道与声导鱼雷光环、无线电 `[CMD]` 与消耗品打断识别）。编码管线支持已编译 FFmpeg 编码器列表缓存、探测失败诊断、CPU AV1 优先 `libsvtav1`、硬件加速（QSV / VAAPI / NVENC / AMF）与多倍速平滑补帧（Windows 下自动跳过 VAAPI）。
+- **🎮 版本兼容与架构升级**: 已适配上游 **`minimap-renderer v1.0.0` (`ea972224c5`)**（支持 WoWS **`0.11.6–15.11.0`** 回放，Python **`3.10+`**，Pillow `9.2–12.x` 兼容）。58 个历史版本的协议收敛为声明式 `ProtocolProfile` + 去重 `defs_store` + S3 压缩 JSON delta 与 `importlib.resources.files()` 资源加载（仓库资源对象数从 `12056` 精简至 `6008`）；内置 **`zh / en / ja / ko`** 四语离线 i18n 词表与字体（无需 `global.mo`）；移除 `hanzidentifier` 与 `langdetect` 依赖；并结合 LRU 图层缓存与 LIFO RGB 帧缓冲池复用提升解析与渲染稳定性及效率。
+- **透传范围说明**: 当前插件配置透传 `fps`、`speed`、`resolution`、`quality`、`interpolation`、`codec`、`encoder` 参数（`no_report` 固定为 `"true"`，无 `RENDER_NO_REPORT` 环境变量）；Docker HTTP API（`POST /render`）额外接受 `no_report` 表单参数并默认追加 `--no-builds`；上游 `v1.0.0` 新增的 `--compact-ops`（行动波次折叠）、`--lang`、`--anon` / `--anon-keep-self`（隐私脱敏）、`--start` / `--end`（片段截取）、`--slowmo-kills`、`--timeline`、`--trail-seconds`、`--hide-*`、`--no-chat`、`--no-quick-cmd`、`--team-tracers`、`--enable-b-mechanics`、`--aspect`、`--no-hud` 及 `--replay-red` 双视角/批量渲染等目前为**上游 CLI 原生能力**，尚未通过本插件配置或 HTTP API 暴露。
 - **双模式部署**:
   - 🐳 **Docker 模式 (推荐)**: 渲染服务独立运行，环境隔离，提供 `/render` 与 `/report` API，不阻塞 Bot 进程，更新方便。
   - 💻 **本地模式**: 直接调用本地 Python 环境，适合简单部署或调试。
@@ -75,7 +76,7 @@ pip install -r requirements.txt
 | `RENDER_TIMEOUT`          | int  | 600                      | 渲染超时时间(秒)，建议设大一点以防长局渲染失败 |
 | `RENDER_FPS`              | int  | 60                       | 输出视频帧率                                   |
 | `RENDER_SPEED`            | float| 15                       | 延时播放倍速                                   |
-| `RENDER_RESOLUTION`       | str  | 1920x1200                | 输出分辨率，必须为 8:5 的正偶数宽高             |
+| `RENDER_RESOLUTION`       | str  | 1920x1080                | 输出分辨率，正偶数宽高且宽高比需在 1.55–2.40 之间（如 1920x1080、1920x1200、1360x850） |
 | `RENDER_QUALITY`          | int  | 8                        | 编码质量，范围 1-10                            |
 | `RENDER_INTERPOLATION`    | str  | native                   | 插值模式：native/blend/motion/duplicate        |
 | `RENDER_CODEC`            | str  | h264                     | 视频编码格式：h264/h265/av1                    |
@@ -127,14 +128,14 @@ RENDERER_API_TOKEN="请替换为足够长的随机字符串"
 # 可选：覆盖上游渲染器默认参数
 RENDER_FPS=60
 RENDER_SPEED=15
-RENDER_RESOLUTION="1920x1200"
+RENDER_RESOLUTION="1920x1080"
 RENDER_QUALITY=8
 RENDER_INTERPOLATION="native"
 RENDER_CODEC="h264"
 RENDER_ENCODER="auto"
 ```
 
-`native` 模式要求 `RENDER_FPS` 不低于 `RENDER_SPEED`。更快、更小的输出可使用 `30 FPS / 15x / 1360x850 / quality 7 / native`。
+`native` 模式要求 `RENDER_FPS` 不低于 `RENDER_SPEED`。默认使用原生 16:9 `1920x1080`，同时继续兼容 `1920x1200` / `1360x850`（8:5）及其他宽高比在 `1.55–2.40` 范围内的正偶数分辨率；更快、更小的输出可使用 `30 FPS / 15x / 1360x850 / quality 7 / native`（或 16:9 下的 `1280x720`）。
 
 `RENDER_ENCODER=auto` 会实测 NVENC、QSV、VAAPI 和 AMF，并在硬件或驱动不可用时回退到 CPU。显式选择硬件后端时，初始化失败会直接终止渲染。`h264` 兼容性最好，`h265` 和 `av1` 通常有更高压缩率，但播放环境支持度较低。
 
@@ -152,19 +153,19 @@ Docker 镜像封装了以下 FastAPI 端点：
   - 返回：2.4K 战报全景 PNG 图片文件（Content-Type: `image/png`）。
   - 特性：独立轻量调用，约 5 秒内极速生成，不耗费视频渲染时间。
 - `POST /render`：小地图视频渲染接口。
-  - 参数：`replay` 以及可选的渲染参数（`fps`, `speed`, `resolution`, `quality`, `interpolation`, `codec`, `encoder`, `no_report`）。
+  - 参数：`replay` 以及可选的渲染参数（`fps`, `speed`, `resolution`, `quality`, `interpolation`, `codec`, `encoder`, `no_report`）；其中 `resolution` 默认 `1920x1080`（接受 `1.55–2.40` 宽高比的正偶数分辨率）。
   - 返回：小地图对局回放 MP4 视频文件（Content-Type: `video/mp4`）。
-  - 特性：`no_report` 默认为 `true`，避免视频渲染完成后重复生成战报。
+  - 特性：`no_report` 默认为 `true`，避免视频渲染完成后重复生成战报；服务端同时自动向上游追加 `--no-builds`，避免生成无用的 `*-builds.json` 文件或触发 ShipBuilder 警告。
 
 ---
 
 ### 💻 部署模式 B：本地渲染
 
-此模式下，Bot 直接调用本地安装的 `minimap_renderer`。需要确保本地环境已安装 FFmpeg 和相关依赖。
+此模式下，Bot 直接调用本地安装的 `minimap_renderer`（要求 Python **3.10+**）。需要确保本地环境已安装 FFmpeg 和相关依赖。
 
 **1. 环境准备**
 
-确保系统已安装 `ffmpeg`。然后安装渲染器核心库：
+确保本地 Python 版本为 **3.10+** 且系统已安装 `ffmpeg`。然后安装渲染器核心库（`minimap-renderer v1.0.0` 已移除 `hanzidentifier` 与 `langdetect` 依赖）：
 
 ```bash
 # 确保 pip 升级到最新
@@ -186,7 +187,7 @@ RENDERER_PROJECT_PATH="/path/to/your/bot/run/dir"
 # 渲染参数与 Docker 模式相同，插件会转换为上游 CLI 参数
 RENDER_FPS=60
 RENDER_SPEED=15
-RENDER_RESOLUTION="1920x1200"
+RENDER_RESOLUTION="1920x1080"
 RENDER_QUALITY=8
 RENDER_INTERPOLATION="native"
 RENDER_CODEC="h264"

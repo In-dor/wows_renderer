@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from wows_renderer import renderer
+from wows_renderer import config, renderer
 
 
 class FakeResponse:
@@ -65,7 +65,7 @@ async def test_remote_render_streams_output(monkeypatch, tmp_path: Path):
     assert kwargs["data"] == {
         "fps": "60",
         "speed": "15",
-        "resolution": "1920x1200",
+        "resolution": "1920x1080",
         "quality": "8",
         "interpolation": "native",
         "codec": "h264",
@@ -140,7 +140,7 @@ async def test_local_render_passes_upstream_options(
         "--speed",
         "15",
         "--resolution",
-        "1920x1200",
+        "1920x1080",
         "--quality",
         "8",
         "--interpolation",
@@ -254,5 +254,21 @@ async def test_local_render_cleans_builds_json(
         assert output.read_bytes() == b"video"
     else:
         assert not output.exists()
+
+
+def test_config_resolution_validation(tmp_path: Path):
+    base = {
+        "renderer_api_endpoint": "http://renderer.test",
+        "wows_render_temp_path": tmp_path / "temp",
+        "wows_render_output_path": tmp_path / "output",
+    }
+    assert config.Config(**base).render_resolution == "1920x1080"
+    assert (
+        config.Config(**base, render_resolution="1920x1200").render_resolution
+        == "1920x1200"
+    )
+    for invalid in ("1024x1024", "2560x900"):
+        with pytest.raises(ValueError, match=r"1\.55.*2\.40"):
+            config.Config(**base, render_resolution=invalid)
 
 

@@ -67,11 +67,22 @@ def test_legacy_http_request_uses_encoder_defaults(monkeypatch, tmp_path: Path):
 
     assert response.status_code == 200
     assert response.content == b"video"
-    assert captured["command"][-5:] == (
+    assert captured["command"][5:] == (
+        "--fps",
+        "60",
+        "--speed",
+        "15.0",
+        "--resolution",
+        "1920x1080",
+        "--quality",
+        "8",
+        "--interpolation",
+        "native",
         "--codec",
         "h264",
         "--encoder",
         "auto",
+        "--no-builds",
         "--no-report",
     )
     assert not (tmp_path / request_id).exists()
@@ -136,7 +147,7 @@ async def test_render_uses_private_request_directory(
     assert "5.00it/s" in terminal_output
     assert captured["kwargs"]["stdout"] == server.asyncio.subprocess.PIPE
     assert captured["command"][4] == str(request_dir / "input.wowsreplay")
-    assert captured["command"][-15:] == (
+    assert captured["command"][5:] == (
         "--fps",
         "30",
         "--speed",
@@ -151,6 +162,7 @@ async def test_render_uses_private_request_directory(
         "h265",
         "--encoder",
         "vaapi",
+        "--no-builds",
         "--no-report",
     )
     assert (request_dir / "input.wowsreplay").read_bytes() == b"replay-data"
@@ -196,7 +208,7 @@ async def test_cancelled_render_terminates_and_cleans(monkeypatch, tmp_path: Pat
             replay,
             fps=60,
             speed=15,
-            resolution="1920x1200",
+            resolution="1920x1080",
             quality=8,
             interpolation="native",
             codec="h264",
@@ -213,17 +225,24 @@ async def test_cancelled_render_terminates_and_cleans(monkeypatch, tmp_path: Pat
     ("options", "detail"),
     [
         (
-            (15, 30, "1920x1200", 8, "native", "h264", "auto"),
+            (15, 30, "1920x1080", 8, "native", "h264", "auto"),
             "at least speed",
         ),
-        ((60, 15, "1920x1080", 8, "native", "h264", "auto"), "8:5"),
         (
-            (60, 15, "1920x1200", 11, "native", "h264", "auto"),
+            (60, 15, "1024x1024", 8, "native", "h264", "auto"),
+            "between 1.55 and 2.40",
+        ),
+        (
+            (60, 15, "2560x900", 8, "native", "h264", "auto"),
+            "between 1.55 and 2.40",
+        ),
+        (
+            (60, 15, "1920x1080", 11, "native", "h264", "auto"),
             "between 1 and 10",
         ),
-        ((60, 15, "1920x1200", 8, "native", "vp9", "auto"), "codec"),
+        ((60, 15, "1920x1080", 8, "native", "vp9", "auto"), "codec"),
         (
-            (60, 15, "1920x1200", 8, "native", "h264", "videotoolbox"),
+            (60, 15, "1920x1080", 8, "native", "h264", "videotoolbox"),
             "encoder",
         ),
     ],
@@ -234,6 +253,15 @@ def test_render_option_validation(options, detail):
 
     assert exc_info.value.status_code == 422
     assert detail in exc_info.value.detail
+
+
+@pytest.mark.parametrize("resolution", ["1920x1080", "1920x1200", "1360x850"])
+def test_build_render_options_accepts_supported_aspect_ratios(resolution: str):
+    options = server.build_render_options(
+        60, 15, resolution, 8, "native", "h264", "auto"
+    )
+    assert options[options.index("--resolution") + 1] == resolution
+    assert "--no-builds" in options
 
 
 def test_report_endpoint_success(monkeypatch, tmp_path: Path):
@@ -289,11 +317,13 @@ def test_report_endpoint_rejects_non_replay():
 
 def test_build_render_options_toggles_no_report_flag():
     opts_skip = server.build_render_options(
-        60, 15, "1920x1200", 8, "native", "h264", "auto", no_report=True
+        60, 15, "1920x1080", 8, "native", "h264", "auto", no_report=True
     )
     opts_with_report = server.build_render_options(
-        60, 15, "1920x1200", 8, "native", "h264", "auto", no_report=False
+        60, 15, "1920x1080", 8, "native", "h264", "auto", no_report=False
     )
+    assert "--no-builds" in opts_skip
+    assert "--no-builds" in opts_with_report
     assert "--no-report" in opts_skip
     assert "--no-report" not in opts_with_report
 
